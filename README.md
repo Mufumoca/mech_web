@@ -9,7 +9,6 @@
 5. 曲线图绘制；
 6. 本地 Web 页面操作。
 
-程序不再依赖原来的 C 主程序，但计算流程参考了原 `SUBK.C`、`SUBF.C` 以及 `force/11.c` 的运动分析和力分析逻辑。
 
 ---
 
@@ -38,7 +37,6 @@ python_onestop/
 说明：
 
 - `mechanism_analysis.py` 已精简为主程序入口，只负责调度，不再堆放大量公式。
-- Python 没有 C 语言的 `.h` 头文件，本程序把“头文件/子程序库”拆成多个 `.py` 模块，再由主程序 `import` 调用。
 - `rod_group_*.py` 保存底层杆组公式，`analysis_*` 和 `mechanism_solver.py` 保存配置、求解和输出流程。
 - `mechanism_config.json` 使用 `_说明`、`_参数名` 字段作为合法 JSON 注释；程序会自动忽略这些说明字段。
 - `python_results/` 是自动生成结果，不建议手工修改，重新运行会覆盖同名结果。
@@ -247,25 +245,3 @@ DejaVu Sans
 - 不能有多余逗号；
 - 字符串必须使用英文双引号；
 - 空值要写 `null`，不是 `None`。
-
-### 4. 为什么结果文件没有注释
-
-`python_results/` 下的 TXT、CSV、PNG 是自动生成的计算结果，内部不加说明注释，避免破坏数据格式。说明文字集中写在本 README 和源程序注释中。
-
----
-
-## 文件注释状态
-
-- `mechanism_analysis.py`：已精简为主程序入口，保留中文调度说明。
-- `analysis_models.py`：已加中文说明，保存配置和结果数据结构。
-- `analysis_config.py`：已加中文说明，保存配置读取和参数转换函数。
-- `mechanism_solver.py`：已加中文说明，保存运动分析和力分析求解流程。
-- `analysis_output.py`：已加中文说明，保存 TXT/CSV 输出和曲线绘图函数。
-- `rod_group_common.py`：已加中文说明，保存杆组模块共用数组工具。
-- `rod_group_kinematics.py`：已加中文说明，保存 BAR/RPR/RRP 运动分析子程序。
-- `rod_group_force.py`：已加中文说明，保存 RRP/RPR/主动曲柄动态静力分析子程序。
-- `mechanism_config.json`：已加中文说明字段。
-- `web_app.py`：已加中文注释。
-- `web/index.html`：已加中文页面文案和关键脚本注释。
-- `requirements.txt`：已说明依赖用途。
-- `README.md`：当前文件，即本说明文档。
