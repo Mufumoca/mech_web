@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.pyo
+
+.venv/
+venv/
+env/
+
+python_results/
+motion/
+force/
+
+.DS_Store
+Thumbs.db

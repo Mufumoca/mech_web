@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>六杆刨床机构运动仿真 - 第10组数据</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 20px;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            background-color: #fafafa;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .panel {
+            width: 300px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .controls {
+            margin-top: 10px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            border-radius: 6px;
+        }
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #333;
+        }
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e6f7ff;
+            border-left: 4px solid #1890ff;
+            color: #0050b3;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 绘图区 -->
+        <canvas id="mechCanvas" width="700" height="600"></canvas>
+        
+        <!-- 控制与说明面板 -->
+        <div class="panel">
+            <h2>刨床机构运动仿真</h2>
+
+            <div class="controls">
+                <label>
+                    <input type="checkbox" id="autoPlay"> 开启自动匀速转动 (模拟电机)
+                </label>
+            </div>
+
+            <div class="instructions">
+                <strong>交互说明：</strong><br><br>
+                1. 鼠标点击并<b>拖动红色曲柄</b>（或画布任意区域）即可手动驱动机构。<br><br>
+                2. 勾选上方“自动匀速转动”可观察机构的<b>急回特性</b>（滑块向右为工作行程，速度慢；向左为空回行程，速度快）。
+            </div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('mechCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // --- 机构几何参数 (基于第10组数据计算得出，保留用于底层运算) ---
+    const l_O1O2 = 370; 
+    const r = 110.8;    // 曲柄 O1A
+    const L = 534.5;    // 导杆 O2B
+    const l_BC = 139.0; // 连杆 BC
+    const y_C = 520;    // 滑块C导轨的垂直高度 (相对于O2)
+
+    // --- 绘图坐标系映射参数 ---
+    // 将物理坐标(原点在O2，Y向上) 映射到 Canvas坐标(原点左上，Y向下)
+    const scale = 0.8; // 缩放比例
+    const ox = 250;    // O2的屏幕X坐标
+    const oy = 550;    // O2的屏幕Y坐标
+
+    // --- 状态变量 ---
+    let theta1 = Math.PI / 4; // 曲柄初始角度 (弧度)
+    let isDragging = false;
+    let autoPlay = false;
+
+    // 坐标转换函数：物理坐标 -> 屏幕坐标
+    function toScreen(x, y) {
+        return {
+            x: ox + x * scale,
+            y: oy - y * scale
+        };
+    }
+
+    // 绘制固定铰支座(带地基阴影)
+    function drawGroundPivot(x, y, label) {
+        const pt = toScreen(x, y);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x - 15, pt.y + 20);
+        ctx.lineTo(pt.x + 15, pt.y + 20);
+        ctx.closePath();
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 绘制地基斜线
+        ctx.beginPath();
+        for(let i = -15; i <= 15; i += 6) {
+            ctx.moveTo(pt.x + i, pt.y + 20);
+            ctx.lineTo(pt.x + i - 5, pt.y + 28);
+        }
+        ctx.strokeStyle = "#888";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 绘制铰链圆
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#333";
+        ctx.fill();
+
+        // 绘制文本
+        ctx.fillStyle = "#000";
+        ctx.font = "16px Arial";
+        ctx.fillText(label, pt.x - 25, pt.y - 10);
+    }
+
+    // 绘制机构主函数
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. 运动学计算 (正向运动学)
+        const o1_x = 0;
+        const o1_y = l_O1O2;
+        
+        const a_x = o1_x + r * Math.cos(theta1);
+        const a_y = o1_y + r * Math.sin(theta1);
+
+        const theta3 = Math.atan2(a_y, a_x);
+
+        const b_x = L * Math.cos(theta3);
+        const b_y = L * Math.sin(theta3);
+
+        const dy = y_C - b_y;
+        const dx = Math.sqrt(Math.max(0, l_BC * l_BC - dy * dy)); 
+        const c_x = b_x + dx; 
+        const c_y = y_C;
+
+        // 2. 开始渲染绘制
+
+        // 绘制滑块C的绝对静止的固定水平导轨
+        // 固定一段足够长的物理坐标 (-100 到 650)
+        const guideStart = toScreen(-100, y_C - 15);
+        const guideEnd = toScreen(650, y_C - 15);
+        
+        ctx.beginPath();
+        ctx.moveTo(guideStart.x, guideStart.y);
+        ctx.lineTo(guideEnd.x, guideEnd.y);
+        ctx.strokeStyle = "#aaa";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        // 绝对静止的导轨地基阴影线
+        ctx.beginPath();
+        for(let i = guideStart.x; i <= guideEnd.x; i += 10) {
+            ctx.moveTo(i, guideStart.y);
+            ctx.lineTo(i - 6, guideStart.y - 8); 
+        }
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const ptO1 = toScreen(o1_x, o1_y);
+        const ptO2 = toScreen(0, 0);
+        const ptA = toScreen(a_x, a_y);
+        const ptB = toScreen(b_x, b_y);
+        const ptC = toScreen(c_x, c_y);
+
+        // 绘制机架 O1-O2 虚线
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.moveTo(ptO1.x, ptO1.y);
+        ctx.lineTo(ptO2.x, ptO2.y);
+        ctx.strokeStyle = "#999";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 绘制导杆 O2B (蓝色)
+        ctx.beginPath();
+        ctx.moveTo(ptO2.x, ptO2.y);
+        ctx.lineTo(ptB.x, ptB.y);
+        ctx.strokeStyle = "#1890ff";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        // 绘制滑块 A (套在导杆上)
+        ctx.save();
+        ctx.translate(ptA.x, ptA.y);
+        ctx.rotate(-theta3); 
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#fa8c16";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-15, -10, 30, 20);
+        ctx.strokeRect(-15, -10, 30, 20);
+        ctx.restore();
+
+        // 绘制曲柄 O1A (红色)
+        ctx.beginPath();
+        ctx.moveTo(ptO1.x, ptO1.y);
+        ctx.lineTo(ptA.x, ptA.y);
+        ctx.strokeStyle = "#f5222d";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // 绘制连杆 BC (绿色)
+        ctx.beginPath();
+        ctx.moveTo(ptB.x, ptB.y);
+        ctx.lineTo(ptC.x, ptC.y);
+        ctx.strokeStyle = "#52c41a";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        // 绘制滑块 C (刨刀)
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#722ed1";
+        ctx.lineWidth = 3;
+        ctx.fillRect(ptC.x - 20, ptC.y - 15, 50, 30);
+        ctx.strokeRect(ptC.x - 20, ptC.y - 15, 50, 30);
+        
+        // 画一把小刨刀尖端
+        ctx.beginPath();
+        ctx.moveTo(ptC.x + 30, ptC.y);
+        ctx.lineTo(ptC.x + 45, ptC.y + 15);
+        ctx.lineTo(ptC.x + 10, ptC.y + 15);
+        ctx.fillStyle = "#91d5ff";
+        ctx.fill();
+        ctx.stroke();
+
+        // 绘制铰链点(圆圈)
+        const drawJoint = (pt) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5, 0, Math.PI*2);
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        };
+        drawJoint(ptA);
+        drawJoint(ptB);
+        drawJoint(ptC);
+
+        // 绘制固定铰链
+        drawGroundPivot(o1_x, o1_y, "O1");
+        drawGroundPivot(0, 0, "O2");
+
+        // 绘制标签
+        ctx.fillStyle = "#000";
+        ctx.font = "16px Arial";
+        ctx.fillText("A", ptA.x - 20, ptA.y - 15);
+        ctx.fillText("B", ptB.x + 10, ptB.y - 10);
+        ctx.fillText("C (刨刀)", ptC.x - 15, ptC.y - 25);
+    }
+
+    // --- 交互控制逻辑 ---
+    function updateThetaFromMouse(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        
+        const ptO1 = toScreen(0, l_O1O2);
+        theta1 = Math.atan2(ptO1.y - mouseY, mouseX - ptO1.x);
+        draw();
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        if(autoPlay) return; 
+        isDragging = true;
+        updateThetaFromMouse(e);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+            updateThetaFromMouse(e);
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
+
+    // 自动播放逻辑
+    document.getElementById('autoPlay').addEventListener('change', (e) => {
+        autoPlay = e.target.checked;
+    });
+
+    function animate() {
+        if (autoPlay) {
+            theta1 += 0.03; 
+            if(theta1 > Math.PI * 2) theta1 -= Math.PI * 2;
+            draw();
+        }
+        requestAnimationFrame(animate);
+    }
+
+    // 初始化绘制并启动动画循环
+    draw();
+    animate();
+
+</script>
+</body>
+</html>

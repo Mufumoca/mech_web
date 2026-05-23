@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>六杆刨床机构一条龙分析</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --green: #059669;
+      --red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 28px 36px;
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      color: #fff;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.92;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 16px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .field {
+      margin-top: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field .desc {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      transform: translateY(1px);
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button-link {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .primary:hover {
+      background: var(--blue-dark);
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .status.error {
+      background: #fef2f2;
+      color: var(--red);
+    }
+
+    .status.ok {
+      background: #ecfdf5;
+      color: var(--green);
+    }
+
+    .result-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result-section:last-child {
+      border-bottom: 0;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .links a {
+      color: #fff;
+      background: #0f766e;
+      text-decoration: none;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .plots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .plot {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+    }
+
+    .plot strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .plot img {
+      width: 100%;
+      display: block;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 7px 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: center;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 28px;
+      text-align: center;
+    }
+
+    .visual-card {
+      grid-column: 1 / -1;
+    }
+
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 680px) minmax(360px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .diagram-frame {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .diagram-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .diagram-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .diagram-hotspot {
+      fill: none;
+      stroke: #f97316;
+      stroke-width: 13;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-opacity: 0.68;
+      cursor: pointer;
+      transition: stroke-opacity 0.15s ease, stroke-width 0.15s ease;
+    }
+
+    .diagram-assist {
+      stroke-dasharray: 16 10;
+    }
+
+    .diagram-angle {
+      stroke: #dc2626;
+      stroke-width: 12;
+    }
+
+    .diagram-assign:hover .diagram-hotspot,
+    .diagram-assign.active .diagram-hotspot {
+      stroke-opacity: 0.95;
+      stroke-width: 18;
+    }
+
+    .diagram-label {
+      font-size: 28px;
+      font-weight: 700;
+      fill: #111827;
+      stroke: #fff;
+      stroke-width: 5;
+      paint-order: stroke;
+      pointer-events: none;
+    }
+
+    .diagram-side {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .diagram-side h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    .diagram-side ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .diagram-side li {
+      margin-bottom: 6px;
+    }
+
+    .field-focus {
+      outline: 3px solid rgb(249 115 22 / 35%);
+      box-shadow: 0 0 0 4px rgb(249 115 22 / 15%);
+    }
+
+    #results {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 920px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .diagram-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>六杆刨床机构一条龙分析</h1>
+    <p>网页输入参数，调用 Python 程序完成运动分析、动态静力分析、数据输出和曲线绘制。</p>
+  </header>
+
+  <main>
+    <section class="card panel visual-card">
+      <h2>机构总图对照赋值</h2>
+      <p class="hint">橙色线段和红色角度弧是可点击热区。点击后输入数值，会自动同步到右侧参数表单。</p>
+
+      <div class="diagram-grid">
+        <div class="diagram-frame">
+          <img src="/web/overall.png" alt="六杆刨床机构总图">
+          <svg class="diagram-overlay" viewBox="0 0 955 1103" aria-label="可点击机构参数热区">
+            <g class="diagram-assign" data-section="mechanism" data-key="l13_m" data-label="机架长度 O1O2 l13" data-unit="m">
+              <title>点击设置 l13_m：机架长度 O1O2</title>
+              <line class="diagram-hotspot diagram-assist" x1="126" y1="488" x2="129" y2="1035"></line>
+              <text class="diagram-label" x="142" y="760">l13</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="l12_m" data-label="主动曲柄长度 O1A l12" data-unit="m">
+              <title>点击设置 l12_m：主动曲柄长度 O1A</title>
+              <line class="diagram-hotspot" x1="126" y1="488" x2="270" y2="529"></line>
+              <text class="diagram-label" x="165" y="470">l12</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="l34_m" data-label="导杆有效长度 O2B l34" data-unit="m">
+              <title>点击设置 l34_m：导杆有效长度 O2B</title>
+              <line class="diagram-hotspot" x1="129" y1="1035" x2="392" y2="105"></line>
+              <text class="diagram-label" x="210" y="760">l34</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="l45_m" data-label="连杆长度 BC l45" data-unit="m">
+              <title>点击设置 l45_m：连杆长度 BC</title>
+              <line class="diagram-hotspot" x1="392" y1="105" x2="668" y2="60"></line>
+              <text class="diagram-label" x="515" y="112">l45</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="h_guide_m" data-label="水平导轨高度 h" data-unit="m">
+              <title>点击设置 h_guide_m：水平导轨高度</title>
+              <line class="diagram-hotspot diagram-assist" x1="878" y1="60" x2="878" y2="1035"></line>
+              <text class="diagram-label" x="818" y="555">h</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="n1_rpm" data-label="主动曲柄转速 n1" data-unit="r/min">
+              <title>点击设置 n1_rpm：主动曲柄转速</title>
+              <path class="diagram-hotspot diagram-angle" d="M 236 468 A 74 74 0 0 1 235 535"></path>
+              <text class="diagram-label" x="245" y="462">n1</text>
+            </g>
+
+            <g class="diagram-assign" data-section="mechanism" data-key="step_deg" data-label="曲柄转角计算步长" data-unit="deg">
+              <title>点击设置 step_deg：曲柄转角计算步长</title>
+              <path class="diagram-hotspot diagram-angle" d="M 170 455 A 55 55 0 0 1 222 468"></path>
+              <text class="diagram-label" x="170" y="430">θ步长</text>
+            </g>
+          </svg>
+        </div>
+
+        <aside class="diagram-side">
+          <h3>参数赋值与运行</h3>
+          <p class="hint">左侧点选图中杆长/角度后会定位并高亮对应输入框；也可直接在这里手动修改。</p>
+
+          <div class="field">
+            <label for="mode">运行内容</label>
+            <select id="mode">
+              <option value="all">运动分析 + 力分析</option>
+              <option value="motion">只做运动分析</option>
+              <option value="force">只做力分析</option>
+            </select>
+          </div>
+
+          <div class="field checkbox-row">
+            <input id="plots" type="checkbox" checked>
+            <label for="plots">生成曲线图</label>
+          </div>
+
+          <form id="config-form"></form>
+
+          <div class="toolbar">
+            <button class="primary full" id="run-btn" type="button">运行分析</button>
+            <a class="button-link primary full" href="/web/animation.html">查看机构动画</a>
+            <button class="secondary" id="reload-btn" type="button">重新读取配置</button>
+            <button class="secondary" id="save-btn" type="button">保存当前参数</button>
+          </div>
+
+          <div id="status" class="status">正在读取配置...</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="card" id="results">
+      <div class="empty">运行后将在这里显示输出文件、数据表和曲线图。</div>
+    </section>
+  </main>
+
+  <script>
+    // 页面表单字段定义。这里只描述可编辑参数，真正计算仍由 Python 后端完成。
+    const FIELD_GROUPS = [
+      {
+        section: "mechanism",
+        title: "机构运动学参数",
+        open: true,
+        fields: [
+          ["l13_m", "机架长度 l13 / m", "固定铰链 O1 到 O2 的距离。", "number"],
+          ["l12_m", "曲柄长度 l12 / m", "主动曲柄 O1A 长度。", "number"],
+          ["l34_m", "导杆长度 l34 / m", "导杆 O2B 有效长度。", "number"],
+          ["l45_m", "连杆长度 l45 / m", "连杆 B 到输出滑块点 5 的长度。", "number"],
+          ["h_guide_m", "导轨高度 h / m", "输出滑块水平导轨相对 O2 的高度。", "number"],
+          ["n1_rpm", "主动曲柄转速 / r·min⁻¹", "题目给定默认值为 56 r/min。", "number"],
+          ["rotation_sign", "转向系数", "-1 表示按当前建模方向顺时针扫描；通常不需要修改。", "number"],
+          ["step_deg", "计算步长 / deg", "曲柄每转过多少度计算一次。", "number"]
+        ]
+      },
+      {
+        section: "force",
+        title: "动态静力分析参数",
+        open: true,
+        fields: [
+          ["guide_link_mass_kg", "导杆质量 / kg", "用于计算导杆惯性力和重力项。", "number"],
+          ["slider_mass_kg", "滑块质量 / kg", "用于计算输出滑块惯性力和重力项。", "number"],
+          ["guide_link_inertia_kg_m2", "导杆转动惯量 / kg·m²", "导杆绕质心的转动惯量。", "number"],
+          ["qmax_n", "工作阻力 / N", "施加在输出滑块上的切削阻力大小。", "number"],
+          ["load_point", "工作阻力点号", "默认 5，即输出滑块/刨刀点。", "number"],
+          ["load_when_vx_positive", "x 向速度为正时施加载荷", "勾选表示点 5 速度为正时是工作行程。", "checkbox"],
+          ["idle_ratio_each_end", "两端空刀比例", "0.05 表示工作行程前后各 5% 为空刀。", "number"],
+          ["cut_x_min_m", "切削区间左端 / m", "留空表示根据滑块行程自动计算。", "nullable-number"],
+          ["cut_x_max_m", "切削区间右端 / m", "留空表示根据滑块行程自动计算。", "nullable-number"],
+          ["clear_load_when_outside", "离开切削区后载荷清零", "建议勾选，避免旧 C 程序的外力残留问题。", "checkbox"],
+          ["window_scan_step_deg", "行程窗口扫描步长 / deg", "自动寻找行程极限时使用。", "number"]
+        ]
+      },
+      {
+        section: "output",
+        title: "输出路径参数",
+        open: false,
+        fields: [
+          ["output_dir", "输出总目录", "默认 python_results。", "text"],
+          ["motion_dir", "运动分析目录", "默认 motion。", "text"],
+          ["force_dir", "力分析目录", "默认 force。", "text"],
+          ["motion_plot_dir", "运动图目录", "默认 plots。", "text"],
+          ["force_plot_dir", "力分析图目录", "默认 plots_force。", "text"],
+          ["write_legacy_files", "使用旧版输出路径", "勾选后按旧 C 程序习惯输出到 motion/force 目录。", "checkbox"]
+        ]
+      }
+    ];
+
+    let currentConfig = null;
+
+    function fieldId(section, key) {
+      return `${section}.${key}`;
+    }
+
+    function setStatus(text, type = "") {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      el.className = `status ${type}`;
+    }
+
+    function findFieldMeta(section, key) {
+      for (const group of FIELD_GROUPS) {
+        if (group.section !== section) continue;
+        const field = group.fields.find(item => item[0] === key);
+        if (field) {
+          return {section, key, label: field[1], desc: field[2], type: field[3]};
+        }
+      }
+      return null;
+    }
+
+    function setNestedConfigValue(section, key, value) {
+      if (!currentConfig) return;
+      if (!currentConfig[section]) currentConfig[section] = {};
+      currentConfig[section][key] = value;
+    }
+
+    function focusInput(section, key) {
+      const input = document.getElementById(fieldId(section, key));
+      if (!input) return;
+      const details = input.closest("details");
+      if (details) details.open = true;
+      input.scrollIntoView({behavior: "smooth", block: "center"});
+      input.focus({preventScroll: true});
+      input.classList.add("field-focus");
+      setTimeout(() => input.classList.remove("field-focus"), 1400);
+    }
+
+    function markDiagramItem(item) {
+      document.querySelectorAll(".diagram-assign.active").forEach(el => el.classList.remove("active"));
+      item.classList.add("active");
+    }
+
+    function assignFromDiagram(item) {
+      if (!currentConfig) {
+        setStatus("配置尚未读取完成，请稍后再点击图示。", "error");
+        return;
+      }
+
+      const section = item.dataset.section;
+      const key = item.dataset.key;
+      const label = item.dataset.label || key;
+      const unit = item.dataset.unit || "";
+      const meta = findFieldMeta(section, key);
+      const input = document.getElementById(fieldId(section, key));
+      if (!meta || !input) {
+        setStatus(`未找到参数字段：${section}.${key}`, "error");
+        return;
+      }
+
+      markDiagramItem(item);
+      focusInput(section, key);
+
+      if (meta.type === "checkbox") {
+        const next = confirm(`${label}\n\n点击“确定”设为 true，点击“取消”设为 false。`);
+        input.checked = next;
+        setNestedConfigValue(section, key, next);
+        setStatus(`已通过图示设置：${section}.${key} = ${next}`, "ok");
+        return;
+      }
+
+      const oldValue = input.value ?? "";
+      const suffix = unit ? `，单位：${unit}` : "";
+      const text = prompt(`请输入 ${label}${suffix}`, oldValue);
+      if (text === null) return;
+
+      if (meta.type === "nullable-number" && text.trim() === "") {
+        input.value = "";
+        setNestedConfigValue(section, key, null);
+        setStatus(`已通过图示设置：${section}.${key} = 自动计算`, "ok");
+        return;
+      }
+
+      if (meta.type !== "text") {
+        const value = Number(text);
+        if (!Number.isFinite(value)) {
+          setStatus(`输入无效：${label} 需要填写数字。`, "error");
+          return;
+        }
+        input.value = String(value);
+        setNestedConfigValue(section, key, value);
+        setStatus(`已通过图示设置：${section}.${key} = ${value}${unit ? " " + unit : ""}`, "ok");
+        return;
+      }
+
+      input.value = text.trim();
+      setNestedConfigValue(section, key, input.value);
+      setStatus(`已通过图示设置：${section}.${key} = ${input.value}`, "ok");
+    }
+
+    function renderForm(config) {
+      currentConfig = config;
+      const form = document.getElementById("config-form");
+      form.innerHTML = "";
+
+      for (const group of FIELD_GROUPS) {
+        const details = document.createElement("details");
+        details.open = group.open;
+        const summary = document.createElement("summary");
+        summary.textContent = group.title;
+        details.appendChild(summary);
+
+        for (const [key, label, desc, type] of group.fields) {
+          const wrap = document.createElement("div");
+          wrap.className = "field";
+
+          if (type === "checkbox") {
+            wrap.classList.add("checkbox-row");
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.id = fieldId(group.section, key);
+            input.checked = Boolean(config[group.section][key]);
+            const labelEl = document.createElement("label");
+            labelEl.htmlFor = input.id;
+            labelEl.textContent = label;
+            wrap.appendChild(input);
+            wrap.appendChild(labelEl);
+          } else {
+            const labelEl = document.createElement("label");
+            labelEl.htmlFor = fieldId(group.section, key);
+            labelEl.textContent = label;
+            const descEl = document.createElement("div");
+            descEl.className = "desc";
+            descEl.textContent = desc;
+            const input = document.createElement("input");
+            input.id = fieldId(group.section, key);
+            input.type = type === "text" ? "text" : "number";
+            input.step = "any";
+            input.value = config[group.section][key] ?? "";
+            if (type === "nullable-number") {
+              input.placeholder = "留空表示自动";
+            }
+            wrap.appendChild(labelEl);
+            wrap.appendChild(descEl);
+            wrap.appendChild(input);
+          }
+
+          details.appendChild(wrap);
+        }
+        form.appendChild(details);
+      }
+    }
+
+    function collectConfig() {
+      const config = JSON.parse(JSON.stringify(currentConfig));
+      for (const group of FIELD_GROUPS) {
+        for (const [key, , , type] of group.fields) {
+          const input = document.getElementById(fieldId(group.section, key));
+          if (type === "checkbox") {
+            config[group.section][key] = input.checked;
+          } else if (type === "text") {
+            config[group.section][key] = input.value.trim();
+          } else if (type === "nullable-number") {
+            const text = input.value.trim();
+            config[group.section][key] = text === "" ? null : Number(text);
+          } else {
+            config[group.section][key] = Number(input.value);
+          }
+        }
+      }
+      return config;
+    }
+
+    async function apiGet(url) {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "请求失败");
+      return data;
+    }
+
+    async function apiPost(url, payload) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(`${data.error || "请求失败"}\n${data.traceback || ""}`);
+      return data;
+    }
+
+    async function loadConfig() {
+      setStatus("正在读取配置...");
+      const data = await apiGet("/api/config");
+      renderForm(data.config);
+      setStatus("配置已读取，可以修改参数并运行。", "ok");
+    }
+
+    async function saveConfig() {
+      setStatus("正在保存配置...");
+      const config = collectConfig();
+      const data = await apiPost("/api/save-config", {config});
+      renderForm(data.config);
+      setStatus("配置已保存到 mechanism_config.json。", "ok");
+    }
+
+    async function runAnalysis() {
+      setStatus("正在计算并生成输出，请稍等...");
+      const payload = {
+        mode: document.getElementById("mode").value,
+        plots: document.getElementById("plots").checked,
+        config: collectConfig()
+      };
+      const data = await apiPost("/api/run", payload);
+      renderResults(data.result);
+      setStatus("计算完成。", "ok");
+    }
+
+    function fixed(value) {
+      if (typeof value !== "number") return value;
+      return Number.isInteger(value) ? String(value) : value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    }
+
+    function tableHtml(rows, headers) {
+      if (!rows || rows.length === 0) return "";
+      const head = headers.map(([key, label]) => `<th>${label}</th>`).join("");
+      const body = rows.map(row => {
+        const cells = headers.map(([key]) => `<td>${fixed(row[key])}</td>`).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+      return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    function fileLinks(section) {
+      return `
+        <div class="links">
+          <a href="${section.txt}" target="_blank">打开 TXT</a>
+          <a href="${section.csv}" target="_blank">下载/打开 CSV</a>
+        </div>
+      `;
+    }
+
+    function plotsHtml(plots) {
+      if (!plots || plots.length === 0) return "";
+      const stamp = Date.now();
+      return `
+        <div class="plots">
+          ${plots.map(plot => `
+            <div class="plot">
+              <strong>${plot.title}</strong>
+              <img src="${plot.url}?t=${stamp}" alt="${plot.title}">
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderResults(result) {
+      const box = document.getElementById("results");
+      let html = "";
+
+      if (result.motion) {
+        html += `
+          <div class="result-section">
+            <h2>运动分析结果</h2>
+            ${fileLinks(result.motion)}
+            ${tableHtml(result.motion.rows, [
+              ["no", "NO"],
+              ["theta1_deg", "θ1 / deg"],
+              ["x5_m", "X5 / m"],
+              ["v5_m_s", "V5 / m·s⁻¹"],
+              ["a5_m_s2", "A5 / m·s⁻²"]
+            ])}
+            ${plotsHtml(result.motion.plots)}
+          </div>
+        `;
+      }
+
+      if (result.force) {
+        html += `
+          <div class="result-section">
+            <h2>动态静力分析结果</h2>
+            ${fileLinks(result.force)}
+            ${tableHtml(result.force.rows, [
+              ["no", "NO"],
+              ["theta1_deg", "θ1 / deg"],
+              ["fr1_n", "FR1 / N"],
+              ["bt1_deg", "BT1 / deg"],
+              ["fr3_n", "FR3 / N"],
+              ["bt3_deg", "BT3 / deg"],
+              ["tb_nm", "TB / N·m"],
+              ["tb1_nm", "TB1 / N·m"]
+            ])}
+            ${plotsHtml(result.force.plots)}
+          </div>
+        `;
+      }
+
+      box.innerHTML = html || '<div class="empty">没有生成结果。</div>';
+    }
+
+    document.getElementById("run-btn").addEventListener("click", () => {
+      runAnalysis().catch(err => setStatus(err.message, "error"));
+    });
+
+    document.getElementById("reload-btn").addEventListener("click", () => {
+      loadConfig().catch(err => setStatus(err.message, "error"));
+    });
+
+    document.getElementById("save-btn").addEventListener("click", () => {
+      saveConfig().catch(err => setStatus(err.message, "error"));
+    });
+
+    document.querySelectorAll(".diagram-assign").forEach(item => {
+      item.addEventListener("click", () => assignFromDiagram(item));
+    });
+
+    loadConfig().catch(err => setStatus(err.message, "error"));
+  </script>
+</body>
+</html>
